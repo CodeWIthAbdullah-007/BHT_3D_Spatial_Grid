@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BHT — 3D Spatial Grid Engine | ByteHex Tech</title>
+    <meta name="description" content="Browser-Native 3D Spatial Grid Engine & Canvas Matrix — ByteHex Tech Summer Camp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;600;700&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css" />
+    <style>
+        /* INLINE css for some css */
+        .hdr-logo,
+        .widget-title,
+        .hdr-nav a,
+        .preset-btn,
+        .tb-label,
+        .action-btn {
+            font-family: 'Orbitron', 'Courier New', monospace;
+        }
+
+        .hud-chip,
+        .hud-stat,
+        .ctrl-val,
+        .stat-item .num,
+        .footer {
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+        }
+
+        body {
+            background: #020408;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 260px;
+            min-height: calc(100vh - 64px);
+        }
+
+        .stage {
+            min-height: calc(100vh - 64px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #gridCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            min-height: calc(100vh - 64px);
+        }
+
+        .stage::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: grid-drift 10s linear infinite;
+        }
+
+        @keyframes grid-drift {
+            from {
+                background-position: 0 0;
+            }
+
+            to {
+                background-position: 40px 40px;
+            }
+        }
+
+        /* Corner decorations */
+        .corner {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            pointer-events: none;
+        }
+
+        .corner-tl {
+            top: 12px;
+            left: 12px;
+            border-top: 2px solid rgba(0, 212, 255, 0.6);
+            border-left: 2px solid rgba(0, 212, 255, 0.6);
+        }
+
+        .corner-tr {
+            top: 12px;
+            right: 12px;
+            border-top: 2px solid rgba(0, 212, 255, 0.6);
+            border-right: 2px solid rgba(0, 212, 255, 0.6);
+        }
+
+        .corner-bl {
+            bottom: 12px;
+            left: 12px;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.6);
+            border-left: 2px solid rgba(0, 212, 255, 0.6);
+        }
+
+        .corner-br {
+            bottom: 12px;
+            right: 12px;
+            border-bottom: 2px solid rgba(0, 212, 255, 0.6);
+            border-right: 2px solid rgba(0, 212, 255, 0.6);
+        }
+
+        /* Centre crosshair */
+        .crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            opacity: 0.2;
+        }
+
+        .crosshair::before,
+        .crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(0, 212, 255, 0.6);
+        }
+
+        .crosshair::before {
+            width: 20px;
+            height: 1px;
+            top: 0;
+            left: -10px;
+        }
+
+        .crosshair::after {
+            width: 1px;
+            height: 20px;
+            top: -10px;
+            left: 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="scanlines"></div>
+
+    <header class="hdr">
+        <div class="hdr-logo">⬡ BHT — 3D SPATIAL GRID</div>
+        <nav class="hdr-nav">
+            <a href="#" class="active">Engine</a>
+            <a href="#">Controls</a>
+            <a href="#">Layers</a>
+            <a href="#">Export</a>
+            <a href="#">Docs</a>
+        </nav>
+        <div class="hdr-badge">● LIVE RENDER</div>
+    </header>
+
+    <div class="layout">
+
+        <aside class="panel-left">
+
+            <div class="widget">
+                <div class="widget-title">Scene Controls</div>
+
+                <div class="ctrl-row">
+                    <span class="ctrl-label">Wave Speed</span>
+                    <span class="ctrl-val" id="valWaveSpeed">10</span>
+                </div>
+                <input type="range" id="sliderWaveSpeed" min="0" max="30" value="10">
+
+                <div class="ctrl-row" style="margin-top:12px">
+                    <span class="ctrl-label">Wave Amplitude</span>
+                    <span class="ctrl-val" id="valWaveAmp">10</span>
+                </div>
+                <input type="range" id="sliderWaveAmp" min="0" max="20" value="10">
+
+                <div class="ctrl-row" style="margin-top:12px">
+                    <span class="ctrl-label">Particles</span>
+                    <span class="ctrl-val" id="valParticles">120</span>
+                </div>
+                <input type="range" id="sliderParticles" min="0" max="300" value="120">
+
+                <div class="ctrl-row" style="margin-top:12px">
+                    <span class="ctrl-label">Node Count</span>
+                    <span class="ctrl-val" id="valNodes">40</span>
+                </div>
+                <input type="range" id="sliderNodes" min="5" max="100" value="40">
+
+                <div class="ctrl-row" style="margin-top:12px">
+                    <span class="ctrl-label">Field of View</span>
+                    <span class="ctrl-val" id="valFOV">90</span>
+                </div>
+                <input type="range" id="sliderFOV" min="40" max="150" value="90">
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">Grid Dimensions</div>
+
+                <div class="ctrl-row">
+                    <span class="ctrl-label">Grid Width</span>
+                    <span class="ctrl-val" id="valGridW">20</span>
+                </div>
+                <input type="range" id="sliderGridW" min="5" max="40" value="20">
+
+                <div class="ctrl-row" style="margin-top:12px">
+                    <span class="ctrl-label">Grid Depth</span>
+                    <span class="ctrl-val" id="valGridH">20</span>
+                </div>
+                <input type="range" id="sliderGridH" min="5" max="40" value="20">
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">Visibility</div>
+
+                <label class="toggle-row">
+                    <span class="toggle-label">Grid Lines</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togGrid" checked>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </label>
+                <label class="toggle-row">
+                    <span class="toggle-label">Axes</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togAxes" checked>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </label>
+                <label class="toggle-row">
+                    <span class="toggle-label">Wave Surface</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togWave" checked>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </label>
+                <label class="toggle-row">
+                    <span class="toggle-label">Particles</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togParticles" checked>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </label>
+                <label class="toggle-row">
+                    <span class="toggle-label">Nodes</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togNodes" checked>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </label>
+                <label class="toggle-row">
+                    <span class="toggle-label">Edges</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="togEdges" checked>
+                        <span class="toggle-track"></span>
+                        <span class="toggle-thumb"></span>
+                    </label>
+                </label>
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">Color Themes</div>
+                <div class="preset-grid">
+                    <button class="preset-btn active" data-theme="cyan">⬡ Cyan</button>
+                    <button class="preset-btn p-purple" data-theme="purple">⬡ Purple</button>
+                    <button class="preset-btn p-gold" data-theme="gold">⬡ Gold</button>
+                    <button class="preset-btn p-green" data-theme="matrix">⬡ Matrix</button>
+                    <button class="preset-btn p-red" data-theme="infra"
+                        style="border-color:rgba(255,51,102,0.2);color:rgba(255,51,102,0.6)">⬡ Infra</button>
+                    <button class="preset-btn" data-theme="ice">⬡ Ice</button>
+                </div>
+            </div>
+
+        </aside>
+
+        <main class="stage" id="stageWrap">
+
+            <canvas id="gridCanvas"></canvas>
+
+            <div class="corner corner-tl"></div>
+            <div class="corner corner-tr"></div>
+            <div class="corner corner-bl"></div>
+            <div class="corner corner-br"></div>
+            <div class="crosshair"></div>
+
+            <div class="canvas-overlay">
+                <div class="hud-cluster">
+                    <div class="hud-row">
+                        <div class="hud-chip" id="hudFPS">-- FPS</div>
+                        <div class="hud-chip" id="hudFrame">#0</div>
+                    </div>
+                    <div class="hud-chip" style="font-size:0.6rem;color:rgba(0,212,255,0.5)">
+                        DRAG: Rotate &nbsp;|&nbsp; SCROLL: Zoom &nbsp;|&nbsp; ARROWS: Navigate
+                    </div>
+                </div>
+                <div class="hud-chip" style="text-align:right;line-height:1.9">
+                    BHT 3D SPATIAL GRID ENGINE<br>
+                    <span style="font-size:0.6rem;color:rgba(0,212,255,0.5)">ByteHex Tech — Task #1</span>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <span class="tb-label">VIEW</span>
+                <div class="tb-sep"></div>
+                <button class="tb-btn active" id="btnPlay" title="Pause" data-tip="Play / Pause">⏸</button>
+                <button class="tb-btn" id="btnReset" title="Reset Camera" data-tip="Reset Camera">⌖</button>
+                <button class="tb-btn" id="btnShot" title="Screenshot" data-tip="Screenshot">📷</button>
+                <button class="tb-btn" id="btnFS" title="Fullscreen" data-tip="Fullscreen">⛶</button>
+                <div class="tb-sep"></div>
+                <span class="tb-label">EXPORT</span>
+            </div>
+
+        </main>
+
+        <aside class="panel-right">
+
+            <div class="widget">
+                <div class="widget-title">Live Stats</div>
+                <div class="stat-item">
+                    <span class="key">FPS</span>
+                    <span class="num green" id="statFPS">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Frame</span>
+                    <span class="num" id="statFrame">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Nodes</span>
+                    <span class="num gold" id="statNodes">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Edges</span>
+                    <span class="num" id="statEdges">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Particles</span>
+                    <span class="num" id="statParticles">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Camera Dist</span>
+                    <span class="num" id="statDist">700</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Rot X</span>
+                    <span class="num" id="statRotX">0°</span>
+                </div>
+                <div class="stat-item">
+                    <span class="key">Rot Y</span>
+                    <span class="num" id="statRotY">0°</span>
+                </div>
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">FPS History</div>
+                <canvas class="mini-chart" id="fpsChart" width="220" height="60"></canvas>
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">Performance</div>
+                <div class="progress-wrap">
+                    <div class="progress-lbl"><span>CPU</span><span id="cpuVal">--</span></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill pf-cyan" style="width:30%"></div>
+                    </div>
+                </div>
+                <div class="progress-wrap" style="margin-top:10px">
+                    <div class="progress-lbl"><span>GPU</span><span id="gpuVal">--</span></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill pf-purple" style="width:50%"></div>
+                    </div>
+                </div>
+                <div class="progress-wrap" style="margin-top:10px">
+                    <div class="progress-lbl"><span>Memory</span><span id="memVal">--</span></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill pf-green" style="width:45%"></div>
+                    </div>
+                </div>
+                <div class="progress-wrap" style="margin-top:10px">
+                    <div class="progress-lbl"><span>Draw Calls</span><span id="netVal">--</span></div>
+                    <div class="progress-bar">
+                        <div class="progress-fill pf-gold" style="width:25%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">Render Layers</div>
+                <div class="layer-item active">
+                    <span class="layer-dot" style="background:#00d4ff"></span> Grid Matrix
+                    <span class="layer-vis">👁</span>
+                </div>
+                <div class="layer-item active">
+                    <span class="layer-dot" style="background:#00ff88"></span> Wave Surface
+                    <span class="layer-vis">👁</span>
+                </div>
+                <div class="layer-item active">
+                    <span class="layer-dot" style="background:#7b2fff"></span> Node Network
+                    <span class="layer-vis">👁</span>
+                </div>
+                <div class="layer-item active">
+                    <span class="layer-dot" style="background:#ffd700"></span> Particles
+                    <span class="layer-vis">👁</span>
+                </div>
+                <div class="layer-item">
+                    <span class="layer-dot" style="background:#ff3366"></span> Depth Columns
+                    <span class="layer-vis">👁</span>
+                </div>
+            </div>
+
+            <div class="widget">
+                <div class="widget-title">Actions</div>
+                <button class="action-btn primary" onclick="window.dispatchEvent(new CustomEvent('bht-reset'))">
+                    ↺ &nbsp; Reset Scene
+                </button>
+                <button class="action-btn" id="btnScreenshot">
+                    📷 &nbsp; Screenshot
+                </button>
+                <button class="action-btn danger" onclick="if(confirm('Reset all settings?'))location.reload()">
+                    ⚠ &nbsp; Clear All
+                </button>
+            </div>
+
+            <div class="info-banner">
+                <span class="tag">TASK #1</span> 3D Spatial Grid Engine<br><br>
+                <span class="tag">DRAG</span> Rotate scene<br>
+                <span class="tag">SCROLL</span> Zoom in/out<br>
+                <span class="tag">ARROWS</span> Navigate camera<br>
+                <span class="tag">+/-</span> Zoom keyboard<br><br>
+                Built with pure <strong style="color:var(--accent-primary)">HTML5 Canvas</strong> — no libraries.
+            </div>
+
+        </aside>
+
+    </div>
+
+    <footer class="footer" style="grid-column:1/-1">
+        <span>© 2025 <span class="footer-brand">ByteHex Tech</span> — Summer Camp Internship</span>
+        <span>Task #1 &nbsp;|&nbsp; 3D Spatial Grid Engine &nbsp;|&nbsp; HTML · CSS · JS</span>
+        <span style="color:var(--accent-green)">● ENGINE ACTIVE</span>
+    </footer>
+
+    <script src="js/engine.js"></script>
+    <script src="js/ui.js"></script>
+</body>
+
+</html>
